@@ -1,0 +1,13 @@
+{
+  "appId": "com.zeprumo.minhaobra",
+  "appName": "Minha Obra",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover", "style": "LIGHT" }
+  }
+}

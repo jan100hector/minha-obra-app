@@ -1,0 +1,7 @@
+# Configuração mínima do Supabase CLI para este projeto
+project_id = "minha-obra"
+
+[functions.ze-prumo]
+# O app usa a chave pública (anon/publishable). Chaves "sb_publishable_" não são JWT,
+# por isso a verificação de JWT fica desligada; a função valida e limita o uso por conta própria.
+verify_jwt = false

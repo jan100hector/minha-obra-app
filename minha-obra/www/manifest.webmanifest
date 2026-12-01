@@ -1,0 +1,13 @@
+{
+  "name": "Minha Obra com Zé Prumo",
+  "short_name": "Minha Obra",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e9ebee",
+  "theme_color": "#ffc529",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
