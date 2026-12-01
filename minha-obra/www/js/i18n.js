@@ -213,6 +213,7 @@
     [/^Erro (\d+)$/, 'Error $1'],
     [/^(.*) · salva na nuvem$/, function(m, a){ return a + ' · saved in the cloud'; }],
     [/^Meça e envie direto para "(.+)"\. A = largura\/comprimento, B = altura\/largura\.$/, function(m, a){ return 'Measure and send straight to "' + t(a) + '". A = width/length, B = height/width.'; }],
+    [/^(.+?) · (#[0-9A-Fa-f]{6})$/, function(m, a, b){ var r = t(a); return r === a ? m : r + ' · ' + b; }],
     [/^Depois · (.+?) (#[0-9A-F]+)$/, function(m, a, b){ return 'After · ' + t(a) + ' ' + b; }]
   ];
 
@@ -240,9 +241,9 @@
 
   /* ---------- Tradução da tela ---------- */
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
-  function skip(el){
+  function skip(el, attr){
     if(!el || !el.closest) return false;
-    if(el.closest('script,style,textarea,code')) return true;
+    if(el.closest(attr ? 'script,style,code' : 'script,style,textarea,code')) return true;
     var m = el.closest('.msg'); // mensagens do chat (usuário e IA) não são traduzidas
     return !!(m && (m.classList.contains('user') || m.classList.contains('bot')) && !el.closest('.msg-actions'));
   }
@@ -252,7 +253,7 @@
     if(r !== v) n.nodeValue = r;
   }
   function doEl(el){
-    if(skip(el)) return;
+    if(skip(el, true)) return;
     for(var i = 0; i < ATTRS.length; i++){
       var a = el.getAttribute && el.getAttribute(ATTRS[i]);
       if(a){ var r = t(a); if(r !== a) el.setAttribute(ATTRS[i], r); }
