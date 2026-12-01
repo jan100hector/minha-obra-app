@@ -110,7 +110,7 @@
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY },
-      body: JSON.stringify(Object.assign({ device_id: deviceId }, payload))
+      body: JSON.stringify(Object.assign({ device_id: deviceId, lang: (window.MOi18n && MOi18n.lang) || 'pt' }, payload))
     });
     let data = {}; try{ data = await res.json(); }catch(e){}
     if(!res.ok) throw Object.assign(new Error(data.error || ('Erro ' + res.status)), { status: res.status, code: data.code });

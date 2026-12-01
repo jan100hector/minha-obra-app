@@ -298,11 +298,11 @@
     const x = c.getContext('2d'); x.fillStyle = '#1b1f25'; x.fillRect(0, 0, c.width, c.height);
     x.drawImage(cvB, 0, lbl, w, h); x.drawImage(cvA, w + gap, lbl, w, h);
     x.fillStyle = '#ffc529'; x.font = 'bold 18px system-ui, sans-serif'; x.textBaseline = 'middle';
-    x.fillText('Antes', 10, lbl/2); x.fillText('Depois · ' + color.name + ' ' + color.hex.toUpperCase(), w + gap + 10, lbl/2);
+    const T = v => (window.MOi18n ? MOi18n.t(v) : v); x.fillText(T('Antes'), 10, lbl/2); x.fillText(T('Depois') + ' · ' + T(color.name) + ' ' + color.hex.toUpperCase(), w + gap + 10, lbl/2);
     return c.toDataURL('image/jpeg', 0.9);
   }
   $('psSave').onclick = () => { if(orig) MONative.saveImage(cvA.toDataURL('image/jpeg', 0.92), stampName()); };
-  $('psShare').onclick = () => { if(orig) MONative.shareImage(composite(), stampName(), 'Simulação de pintura no app Minha Obra — cor ' + color.name + ' (' + color.hex.toUpperCase() + ')'); };
+  $('psShare').onclick = () => { if(orig) MONative.shareImage(composite(), stampName(), (window.MOi18n ? MOi18n.t('Simulação de pintura no app Minha Obra — cor') + ' ' + MOi18n.t(color.name) : 'Simulação de pintura no app Minha Obra — cor ' + color.name) + ' (' + color.hex.toUpperCase() + ')'); };
 
   /* ---------- Integração com a calculadora de tinta ---------- */
   $('psToCalc').onclick = () => {
