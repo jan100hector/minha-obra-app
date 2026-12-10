@@ -5,7 +5,7 @@
   const Cap = window.Capacitor;
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const plug = name => { if(!Cap) return null; const P = Cap.Plugins || {}; if(P[name]) return P[name]; try{ return Cap.registerPlugin ? Cap.registerPlugin(name) : null; }catch(e){ return null; } };
-  const SR = isNative ? plug('SpeechRecognition') : null;
+  const SR = isNative ? plug('ZeFala') : null; // motor de microfone próprio (android/.../ZeFalaPlugin.java)
   const TTS = isNative ? plug('TextToSpeech') : null;
   const lang = () => (window.MOi18n && MOi18n.lang === 'en') ? 'en' : 'pt';
   const locale = () => lang() === 'en' ? 'en-US' : 'pt-BR';
@@ -95,64 +95,106 @@
     });
   }
 
-  /* ---------- Microfone → texto ---------- */
-  let listening = false, stopListen = null;
+  /* ---------- Microfone → texto ----------
+     No celular usa o motor nativo ZeFala: mostra o texto enquanto a pessoa fala e, no ditado,
+     continua ouvindo depois das pausas até a pessoa apertar para parar (como o teclado do Google).
+     No navegador usa o reconhecimento de voz do Chrome. */
   const WebRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canListen = () => !!(SR || WebRec);
+  let listening = false, current = null;
+  const joinText = (a, b) => { a = (a || '').trim(); b = (b || '').trim(); return a && b ? a + ' ' + b : (a || b); };
+  const ERR = {
+    negado: 'Permita o uso do microfone nas configurações do Android.',
+    indisponivel: 'Este aparelho não tem reconhecimento de voz. Instale ou ative o app Google.',
+    rede: 'Sem internet para reconhecer a voz. Tente de novo.',
+    idioma: 'O reconhecimento de voz deste idioma não está instalado no aparelho.',
+    falha: 'O microfone falhou. Tente de novo.'
+  };
+  const toastErr = code => { if(window.MONative && ERR[code]) MONative.toast(ERR[code], 3500); };
 
   async function ensurePermission(){
     if(!SR) return true;
     try{
       const av = await SR.available(); if(!av || !av.available) return 'indisponivel';
-      let st = await SR.checkPermissions();
-      if(!st || st.speechRecognition !== 'granted') st = await SR.requestPermissions();
-      return st && st.speechRecognition === 'granted' ? true : 'negado';
+      const p = await SR.ensurePermission(); return p && p.granted ? true : 'negado';
     }catch(e){ return 'indisponivel'; }
   }
 
-  /* listen({onPartial}) → Promise<string> com o que a pessoa falou ('' se nada). */
-  async function listen(opts){
+  /* Abre uma escuta. opts: continuous, onText(textoAtéAgora), onLevel(0..1), onState(status), idleMs.
+     Retorna { stop(), cancel(), done: Promise<textoFinal> }. */
+  async function session(opts){
     opts = opts || {};
-    if(listening) return '';
+    if(current){ current.cancel(); await current.done.catch(() => {}); }
     stop();
     const perm = await ensurePermission();
-    if(perm !== true){
-      const msg = perm === 'negado' ? 'Permita o uso do microfone nas configurações do Android.' : 'Este aparelho não tem reconhecimento de voz. Instale ou ative o app Google.';
-      if(window.MONative) MONative.toast(msg, 3500);
-      throw Object.assign(new Error(msg), { code: perm });
-    }
-    listening = true;
-    let last = '';
-    try{
-      if(SR){
-        await SR.removeAllListeners().catch(() => {});
-        const done = new Promise(resolve => {
-          let finished = false; const fin = () => { if(!finished){ finished = true; resolve(); } };
-          SR.addListener('partialResults', d => { if(d && d.matches && d.matches[0]){ last = d.matches[0]; opts.onPartial && opts.onPartial(last); } });
-          SR.addListener('listeningState', d => { if(d && d.status === 'stopped') setTimeout(fin, 350); });
-          stopListen = () => { SR.stop().catch(() => {}); setTimeout(fin, 700); };
-          setTimeout(() => { SR.stop().catch(() => {}); setTimeout(fin, 700); }, 25000);
-        });
-        const r = await SR.start({ language: locale(), maxResults: 1, partialResults: true, popup: false });
-        if(r && r.matches && r.matches[0]) last = r.matches[0];
-        await done;
-        await SR.removeAllListeners().catch(() => {});
-      }else if(WebRec){
-        await new Promise(resolve => {
-          const rec = new WebRec(); rec.lang = locale(); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-          rec.onresult = e => { let s = ''; for(let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; last = s; opts.onPartial && opts.onPartial(last); };
-          rec.onerror = () => resolve(); rec.onend = () => resolve();
-          stopListen = () => { try{ rec.stop(); }catch(e){} };
-          rec.start();
-        });
-      }
-    }finally{ listening = false; stopListen = null; }
-    return (last || '').trim();
+    if(perm !== true){ toastErr(perm); throw Object.assign(new Error(ERR[perm]), { code: perm }); }
+    let committed = '', partial = '', finished = false, idleT = null, maxT = null, cleanup = () => {}, resolveDone;
+    const done = new Promise(r => { resolveDone = r; });
+    const text = () => joinText(committed, partial);
+    const emit = () => { opts.onText && opts.onText(text()); };
+    const ctl = { stop(){}, cancel(){}, done, get text(){ return text(); } };
+    const idleMs = opts.idleMs || (opts.continuous ? 20000 : 12000);
+    const bump = () => { clearTimeout(idleT); idleT = setTimeout(() => ctl.stop(), idleMs); };
+    const finish = () => {
+      if(finished) return; finished = true;
+      clearTimeout(idleT); clearTimeout(maxT);
+      if(current === ctl) current = null;
+      listening = false; cleanup();
+      opts.onLevel && opts.onLevel(0); opts.onState && opts.onState('idle');
+      resolveDone(text().trim());
+    };
+    current = ctl; listening = true;
+    opts.onState && opts.onState('listening');
+    if(SR){
+      const hs = [];
+      const on = async (ev, fn) => { try{ hs.push(await SR.addListener(ev, fn)); }catch(e){} };
+      await on('partial', d => { partial = (d && d.text) || ''; bump(); emit(); });
+      await on('final', d => { committed = joinText(committed, d && d.text); partial = ''; bump(); emit(); });
+      await on('level', d => { opts.onLevel && opts.onLevel(d ? +d.value || 0 : 0); });
+      await on('state', d => { if(d && d.status && d.status !== 'idle') opts.onState && opts.onState(d.status); });
+      await on('error', d => { if(d) toastErr(d.code); });
+      await on('end', () => finish());
+      cleanup = () => hs.forEach(h => { try{ h.remove(); }catch(e){} });
+      ctl.stop = () => { SR.stop().catch(() => {}); setTimeout(finish, 2600); };
+      ctl.cancel = () => { SR.cancel().catch(() => {}); finish(); };
+      try{ await SR.start({ language: locale(), continuous: !!opts.continuous }); }
+      catch(e){ toastErr((e && e.code) || 'falha'); finish(); return ctl; }
+    }else if(WebRec){
+      let rec = null, wantOn = true;
+      const startRec = () => {
+        rec = new WebRec(); rec.lang = locale(); rec.interimResults = true; rec.continuous = !!opts.continuous; rec.maxAlternatives = 1;
+        rec.onresult = e => {
+          let all = '';
+          for(let i = 0; i < e.results.length; i++) all = joinText(all, e.results[i][0].transcript);
+          partial = all; bump(); emit();
+        };
+        rec.onerror = ev => { if(ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')){ toastErr('negado'); wantOn = false; } else if(ev && ev.error === 'network'){ toastErr('rede'); wantOn = false; } };
+        rec.onend = () => {
+          committed = joinText(committed, partial); partial = '';
+          if(wantOn && opts.continuous && !finished){ try{ startRec(); }catch(e){ finish(); } } else finish();
+        };
+        rec.start();
+      };
+      ctl.stop = () => { wantOn = false; try{ rec && rec.stop(); }catch(e){} setTimeout(finish, 2600); };
+      ctl.cancel = () => { wantOn = false; try{ rec && rec.abort(); }catch(e){} finish(); };
+      try{ startRec(); }catch(e){ finish(); return ctl; }
+    }else{ finish(); return ctl; }
+    bump();
+    maxT = setTimeout(() => ctl.stop(), opts.continuous ? 180000 : 30000);
+    return ctl;
   }
-  function stopListening(){ if(stopListen) stopListen(); }
+  /* Ditado: continua ouvindo depois das pausas até chamar stop(). */
+  const dictate = opts => session(Object.assign({}, opts, { continuous: true }));
+  /* Uma fala só (modo conversa por voz): termina quando a pessoa para de falar. */
+  async function listen(opts){
+    opts = opts || {};
+    const s = await session({ continuous: false, onText: opts.onPartial, onLevel: opts.onLevel });
+    return s.done;
+  }
+  function stopListening(){ if(current) current.stop(); }
 
   function setEnabled(v){ enabled = !!v; try{ localStorage.setItem(LS_ON, enabled ? '1' : '0'); }catch(e){} if(!enabled) stop(); }
 
-  window.ZeVoz = { speak, stop, playOpening, listen, stopListening, canListen, canSpeak, clean,
+  window.ZeVoz = { speak, stop, playOpening, listen, dictate, stopListening, canListen, canSpeak, clean,
     get enabled(){ return enabled; }, setEnabled, get listening(){ return listening; }, isNative };
 })();

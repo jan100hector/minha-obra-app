@@ -231,23 +231,33 @@
   syncVoiceToggle();
   $('chatVoiceBtn').onclick = () => VoiceMode.open();
 
-  /* Microfone de ditado: a pessoa fala e o texto aparece no campo para revisar e enviar */
+  /* Microfone de ditado: a pessoa fala e o texto vai aparecendo no campo, para revisar e enviar.
+     Continua ouvindo depois das pausas; aperte de novo para parar. */
   const dict = $('chatDictate');
-  let dictating = false;
-  function setDict(on){ dictating = on; dict.setAttribute('aria-pressed', String(on)); dict.setAttribute('aria-label', on ? 'Parar de ouvir' : 'Falar para digitar'); $('chatInput').classList.toggle('dictating', on); }
+  let dictating = false, dictCtl = null, dictStarting = false;
+  function setDict(on){
+    dictating = on; dict.setAttribute('aria-pressed', String(on));
+    dict.setAttribute('aria-label', on ? 'Parar de ouvir' : 'Falar para digitar');
+    $('chatInput').classList.toggle('dictating', on);
+    $('chatInput').placeholder = on ? 'Pode falar…' : (pendingImage ? 'Descreva o problema da foto…' : 'Pergunte sobre sua obra…');
+    if(!on) dict.style.setProperty('--lv', 0);
+  }
   dict.onclick = async () => {
-    if(!window.ZeVoz) return;
-    if(dictating){ ZeVoz.stopListening(); return; }
+    if(!window.ZeVoz || dictStarting) return;
+    if(dictCtl){ dictCtl.stop(); return; }
     if(!ZeVoz.canListen()){ MONative.toast('Este aparelho não tem reconhecimento de voz. Use o modo escrito.', 3500); return; }
     const box = $('chatInput');
-    const base = box.value.trim();
-    const join = t => (base ? base + ' ' : '') + t;
-    setDict(true);
+    const base = box.value.replace(/\s+$/, '');
+    const compose = t => { t = (t || '').trim(); if(!t) return base; if(!base) return t.charAt(0).toUpperCase() + t.slice(1); return base + ' ' + t; };
+    const show = t => { box.value = compose(t); autoGrow(); box.scrollTop = box.scrollHeight; };
+    dictStarting = true; setDict(true);
+    try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
     try{
-      const said = await ZeVoz.listen({ onPartial: t => { box.value = join(t); autoGrow(); } });
-      box.value = said ? join(said) : base;
+      dictCtl = await ZeVoz.dictate({ onText: show, onLevel: v => dict.style.setProperty('--lv', Math.min(1, v).toFixed(2)) });
+      dictStarting = false;
+      show(await dictCtl.done);
     }catch(e){ box.value = base; }
-    finally{ setDict(false); autoGrow(); }
+    finally{ dictStarting = false; dictCtl = null; setDict(false); autoGrow(); try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} }
   };
 
   const VoiceMode = (function(){
@@ -261,7 +271,7 @@
       if(!window.ZeVoz || !ZeVoz.canListen()){ MONative.toast('Este aparelho não tem reconhecimento de voz. Use o modo escrito.', 3500); setState('idle'); return; }
       busy = true; heard.textContent = ''; setState('listening');
       let said = '';
-      try{ said = await ZeVoz.listen({ onPartial: t => { heard.textContent = t; } }); }
+      try{ said = await ZeVoz.listen({ onPartial: t => { heard.textContent = t; }, onLevel: v => orb.style.setProperty('--lv', Math.min(1, v).toFixed(2)) }); }
       catch(e){ busy = false; setState('idle'); return; }
       if(!running){ busy = false; return; }
       if(!said && !pendingImage){ busy = false; setState('idle'); return; }
@@ -308,7 +318,7 @@
       if(!active) { const last = chats[0]; if(last && last.messages.length && Date.now() - last.updated < 6*3600e3) active = last; else newChat(); }
       render(); syncSendBtn();
       if(window.ZeVoz) ZeVoz.playOpening();
-    }else if(window.ZeVoz){ ZeVoz.stop(); if(dictating) ZeVoz.stopListening(); }
+    }else if(window.ZeVoz){ ZeVoz.stop(); if(dictCtl) dictCtl.stop(); }
   });
   if(configured) setTimeout(syncRemote, 1500);
   window.ZePrumo = { configured, get deviceId(){ return deviceId; }, newChat, VoiceMode };

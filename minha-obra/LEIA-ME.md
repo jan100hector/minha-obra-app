@@ -1,4 +1,4 @@
-# Minha Obra 3.4 — com Zé Prumo
+# Minha Obra 3.5 — com Zé Prumo
 
 Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com três recursos novos:
 
@@ -9,6 +9,16 @@ Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com
 Projeto Android feito com **Capacitor 9**. O app em si fica na pasta `www/`.
 
 ---
+
+## Novidades da 3.5.0 (código 37): microfone remasterizado
+
+- Motor de microfone próprio (`android/app/src/main/java/com/zeprumo/minhaobra/ZeFalaPlugin.java`), no lugar do plugin pronto, que parava na primeira pausa e mostrava o texto atrasado.
+- O texto aparece enquanto a pessoa fala, incluindo a parte que o Google ainda está decidindo ("instável").
+- Ditado contínuo, como o teclado do Google: depois de uma pausa ele guarda o trecho e volta a ouvir na hora, até a pessoa apertar para parar. Sem bipe a cada pausa.
+- Ao parar no meio da frase, espera o resultado final e não perde o pedaço que estava sendo falado.
+- O botão do microfone pulsa conforme o volume da voz. Desliga sozinho depois de 20 s sem ninguém falar e ao sair da tela.
+- Primeira letra em maiúscula; o ditado continua o que já estava escrito no campo.
+- A conversa voz a voz usa o mesmo motor, uma fala por vez.
 
 ## Novidades da 3.4.0 (código 36)
 

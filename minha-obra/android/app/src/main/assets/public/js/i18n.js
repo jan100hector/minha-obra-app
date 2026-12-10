@@ -71,7 +71,7 @@
     'A paginação e os recortes podem aumentar as perdas.':'Layout and cuts may increase waste.',
     /* Zé Prumo (chat) */
     /* Voz do Zé (v3.3) */
-    'Falar para digitar':'Speak to type','Parar de ouvir':'Stop listening',
+    'Falar para digitar':'Speak to type','Pode falar…':'Go ahead, speak…','Sem internet para reconhecer a voz. Tente de novo.':'No internet to recognize speech. Try again.','O reconhecimento de voz deste idioma não está instalado no aparelho.':'Speech recognition for this language is not installed on this device.','O microfone falhou. Tente de novo.':'The microphone failed. Try again.','Parar de ouvir':'Stop listening',
     'Voz do Zé ligada':'Zé voice on','Voz do Zé desligada':'Zé voice off','Conversar por voz':'Talk by voice','Fale e ouça o Zé':'Talk and hear Zé',
     'Escrever':'Type','Digite sua pergunta':'Type your question','Ouvir':'Listen','Falar':'Talk','Mandar foto':'Send photo','Parar a voz':'Stop voice',
     'Conversa por voz com o Zé Prumo':'Voice chat with Zé Prumo','Toque no microfone para falar':'Tap the mic to talk','Estou ouvindo…':"I'm listening…",

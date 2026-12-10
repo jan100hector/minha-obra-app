@@ -450,8 +450,10 @@ html.dark-mode .voice-btn{background:linear-gradient(180deg,var(--yellow-hi),var
 .dictate-btn{width:46px;height:46px;flex:none;border-radius:15px;cursor:pointer;display:grid;place-items:center;border:1.5px solid var(--field-line);background:var(--field);color:var(--ink);transition:transform .12s,background .15s}
 .dictate-btn:active{transform:scale(.94)}
 .dictate-btn svg.i{width:22px;height:22px;stroke-width:2.2}
-.dictate-btn[aria-pressed="true"]{background:#ff5a4f;border-color:#ff5a4f;color:#fff;animation:dictPulse 1.2s ease-out infinite}
+.dictate-btn[aria-pressed="true"]{--lv:0;background:#ff5a4f;border-color:#ff5a4f;color:#fff;box-shadow:0 0 0 calc(3px + var(--lv) * 13px) rgba(255,90,79,.26);transition:box-shadow .09s linear,background .15s}
+.dictate-btn[aria-pressed="true"] svg.i{transform:scale(calc(1 + var(--lv) * .18));transition:transform .09s linear}
 @keyframes dictPulse{0%{box-shadow:0 0 0 0 rgba(255,90,79,.55)}100%{box-shadow:0 0 0 12px rgba(255,90,79,0)}}
 .composer textarea.dictating{border-color:#ff5a4f;box-shadow:0 0 0 4px rgba(255,90,79,.22)}
-@media(prefers-reduced-motion:reduce){.dictate-btn[aria-pressed="true"]{animation:none}}
+@media(prefers-reduced-motion:reduce){.dictate-btn[aria-pressed="true"],.dictate-btn[aria-pressed="true"] svg.i{transition:none}}
 @media(max-width:480px){.composer.has-text #chatCamBtn,.composer.has-text #chatGalBtn{display:none}.composer-row{gap:6px}}
+.vd-orb{--lv:0}.voice-dialog[data-state="listening"] .vd-face{transform:scale(calc(1 + var(--lv) * .1));transition:transform .09s linear}
