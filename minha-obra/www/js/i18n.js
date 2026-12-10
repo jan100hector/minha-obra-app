@@ -70,6 +70,16 @@
     'O rodapé é apresentado conforme a metragem informada; desconte portas e vãos.':'The baseboard is shown as entered; subtract doors and openings.',
     'A paginação e os recortes podem aumentar as perdas.':'Layout and cuts may increase waste.',
     /* Zé Prumo (chat) */
+    /* Voz do Zé (v3.3) */
+    'Voz do Zé ligada':'Zé voice on','Voz do Zé desligada':'Zé voice off','Conversar por voz':'Talk by voice','Fale e ouça o Zé':'Talk and hear Zé',
+    'Escrever':'Type','Digite sua pergunta':'Type your question','Ouvir':'Listen','Falar':'Talk','Mandar foto':'Send photo','Parar a voz':'Stop voice',
+    'Conversa por voz com o Zé Prumo':'Voice chat with Zé Prumo','Toque no microfone para falar':'Tap the mic to talk','Estou ouvindo…':"I'm listening…",
+    'Deixa eu ver…':'Let me see…','Zé falando… (toque para interromper)':'Zé is talking… (tap to interrupt)','Foto pronta! Agora fale sua pergunta.':'Photo ready! Now ask your question.',
+    'Fale normalmente. Quando o Zé terminar de responder, o microfone volta a ouvir sozinho.':'Just talk normally. When Zé finishes answering, the mic listens again on its own.',
+    'Este aparelho não tem leitura de voz.':'This device has no text-to-speech.','Permita o uso do microfone nas configurações do Android.':'Allow microphone access in Android settings.',
+    'Este aparelho não tem reconhecimento de voz. Instale ou ative o app Google.':'This device has no speech recognition. Install or enable the Google app.',
+    'Este aparelho não tem reconhecimento de voz. Use o modo escrito.':'This device has no speech recognition. Use typing mode.',
+    'Não consegui responder agora.':"I couldn't answer right now.",'O assistente ainda não está conectado.':'The assistant is not connected yet.',
     'Zé Prumo, assistente':'Zé Prumo, assistant','Assistente de obras':'Building assistant','Digitando…':'Typing…',
     'Histórico de conversas':'Chat history','Nova conversa':'New chat','Foto anexada':'Attached photo','Remover foto':'Remove photo',
     'Tirar foto':'Take photo','Escolher foto da galeria':'Choose photo from gallery','Pergunte sobre sua obra…':'Ask about your project…',

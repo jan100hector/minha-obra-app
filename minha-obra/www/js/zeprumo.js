@@ -54,8 +54,10 @@
     if(m.thumb) h += `<img src="${m.thumb}" alt="Foto enviada">`;
     else if(m.hadImage && m.role === 'user') h += `<p><em>[foto enviada]</em></p>`;
     h += m.role === 'assistant' ? md(m.text) : (m.text ? '<p>' + esc(m.text).replace(/\n/g,'<br>') + '</p>' : '');
-    if(m.role === 'assistant') h += `<div class="msg-actions"><button type="button" data-copy>Copiar</button></div>`;
+    if(m.role === 'assistant') h += `<div class="msg-actions"><button type="button" data-listen><svg class="i"><use href="#i-vol"/></svg>Ouvir</button><button type="button" data-copy>Copiar</button></div>`;
     d.innerHTML = h;
+    const ls = d.querySelector('[data-listen]');
+    if(ls) ls.onclick = () => { if(!window.ZeVoz) return; if(!ZeVoz.canSpeak()){ MONative.toast('Este aparelho não tem leitura de voz.'); return; } ZeVoz.speak(m.text, { force: true }); };
     const cp = d.querySelector('[data-copy]');
     if(cp) cp.onclick = async () => { try{ await navigator.clipboard.writeText(m.text); MONative.toast('Resposta copiada'); }catch(e){ MONative.toast('Não foi possível copiar'); } };
     return d;
@@ -70,10 +72,13 @@
   function renderEmpty(){
     log.innerHTML = `<div class="chat-empty"><span class="ai-avatar"><svg class="i"><use href="#i-helmet"/></svg></span>
       <h3>Olá! Sou o Zé Prumo.</h3><p>Pergunte sobre materiais, pintura, reforma, orçamento ou acabamento. Você também pode mandar uma foto do problema.</p>
+      <div class="mode-pick"><button type="button" class="voice" data-mode="voice"><span class="mp-ico"><svg class="i"><use href="#i-mic"/></svg></span>Conversar por voz<small>Fale e ouça o Zé</small></button><button type="button" data-mode="text"><span class="mp-ico"><svg class="i"><use href="#i-keyboard"/></svg></span>Escrever<small>Digite sua pergunta</small></button></div>
       <div class="suggest">${SUGGESTIONS.map(s=>`<button type="button">${esc(s)}</button>`).join('')}</div>
       <div class="disclaimer"><b>Importante:</b> sou uma inteligência artificial e posso errar. Análises por foto são apenas uma orientação inicial e não substituem a avaliação presencial de um engenheiro ou arquiteto, principalmente em rachaduras e problemas de estrutura.</div></div>`;
     if(!configured) log.appendChild(bubble({role:'sys', text:''})).innerHTML = notConfiguredHTML();
     log.querySelectorAll('.suggest button').forEach(b => b.onclick = () => { $('chatInput').value = b.textContent; autoGrow(); send(); });
+    const mv = log.querySelector('[data-mode="voice"]'); if(mv) mv.onclick = () => VoiceMode.open();
+    const mt = log.querySelector('[data-mode="text"]'); if(mt) mt.onclick = () => { $('chatInput').focus(); };
   }
   function notConfiguredHTML(){
     return '<p><b>O assistente ainda não está conectado.</b> Para funcionar, o Zé Prumo precisa do servidor (Supabase) e de uma chave de IA. Siga o passo a passo do arquivo LEIA-ME.md e preencha <code>www/js/config.js</code>.</p>';
@@ -88,7 +93,7 @@
   function newChat(){ active = { id: uuid(), title: 'Nova conversa', updated: Date.now(), messages: [] }; clearAttach(); render(); }
 
   /* ---------- Foto ---------- */
-  async function attach(source){
+  async function attach(source, opts){
     const raw = await MONative.pickImage(source);
     if(!raw) return;
     try{
@@ -97,10 +102,12 @@
       pendingImage = { dataUrl, mime: 'image/jpeg', b64: dataUrl.split(',')[1], thumb };
       $('attachImg').src = thumb; $('attachPreview').classList.remove('hidden');
       $('chatInput').placeholder = 'Descreva o problema da foto…';
-      $('chatInput').focus();
+      syncSendBtn();
+      if(!opts || !opts.quiet) $('chatInput').focus();
+      return true;
     }catch(e){ MONative.toast('Não consegui abrir essa imagem.'); }
   }
-  function clearAttach(){ pendingImage = null; $('attachPreview').classList.add('hidden'); $('attachImg').removeAttribute('src'); $('chatInput').placeholder = 'Pergunte sobre sua obra…'; }
+  function clearAttach(){ pendingImage = null; $('attachPreview').classList.add('hidden'); $('attachImg').removeAttribute('src'); $('chatInput').placeholder = 'Pergunte sobre sua obra…'; if($('chatVoiceBtn')) syncSendBtn(); }
   $('chatCamBtn').onclick = () => attach('camera');
   $('chatGalBtn').onclick = () => attach('gallery');
   $('attachRemove').onclick = clearAttach;
@@ -117,15 +124,16 @@
     return data;
   }
 
-  function autoGrow(){ const t = $('chatInput'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
+  function autoGrow(){ const t = $('chatInput'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; syncSendBtn(); }
+  function syncSendBtn(){ const has = !!($('chatInput').value.trim() || pendingImage); $('chatSend').classList.toggle('hidden', !has); $('chatVoiceBtn').classList.toggle('hidden', has); }
   $('chatInput').addEventListener('input', autoGrow);
   $('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches){ e.preventDefault(); send(); } });
   $('chatForm').addEventListener('submit', e => { e.preventDefault(); send(); });
 
   async function send(){
-    if(sending) return;
+    if(sending) return null;
     const text = $('chatInput').value.trim();
-    if(!text && !pendingImage) return;
+    if(!text && !pendingImage) return null;
     if(!active) newChat();
     if(!active.messages.length) log.innerHTML = '';
     const img = pendingImage;
@@ -140,7 +148,7 @@
     $('chatInput').value = ''; autoGrow(); clearAttach();
     scrollEnd();
 
-    if(!configured){ const b = bubble({role:'sys', text:''}); b.innerHTML = notConfiguredHTML(); log.appendChild(b); scrollEnd(); return; }
+    if(!configured){ const b = bubble({role:'sys', text:''}); b.innerHTML = notConfiguredHTML(); log.appendChild(b); scrollEnd(); return { error: 'O assistente ainda não está conectado.' }; }
 
     sending = true; $('chatSend').disabled = true; $('chatStatus').textContent = 'Digitando…';
     const typing = document.createElement('div'); typing.className = 'typing'; typing.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(typing); scrollEnd();
@@ -152,12 +160,14 @@
       typing.remove();
       if(active === conv){ log.appendChild(bubble(bot)); scrollEnd(); }
       if(window.MONative) try{ navigator.vibrate && navigator.vibrate(10); }catch(e){}
+      return { reply: data.reply };
     }catch(e){
       typing.remove();
       let msg = e.message;
       if(e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = 'Sem conexão com a internet ou servidor indisponível. Verifique a conexão e tente de novo.';
       const b = bubble({ role: 'err', text: '' }); b.innerHTML = '<p>' + esc(msg) + '</p>';
       log.appendChild(b); scrollEnd();
+      return { error: msg };
     }finally{
       sending = false; $('chatSend').disabled = false; $('chatStatus').textContent = 'Assistente de obras';
     }
@@ -214,12 +224,73 @@
   $('histNew').onclick = () => { hd.close(); newChat(); };
   $('chatNewBtn').onclick = () => { newChat(); MONative.toast('Nova conversa'); };
 
+  /* ---------- Voz: liga/desliga, abertura e modo conversa por voz ---------- */
+  const vt = $('voiceToggle');
+  function syncVoiceToggle(){ const on = !window.ZeVoz || ZeVoz.enabled; vt.setAttribute('aria-pressed', String(on)); vt.setAttribute('aria-label', on ? 'Voz do Zé ligada' : 'Voz do Zé desligada'); vt.querySelector('use').setAttribute('href', on ? '#i-vol' : '#i-vol-off'); }
+  vt.onclick = () => { if(!window.ZeVoz) return; ZeVoz.setEnabled(!ZeVoz.enabled); syncVoiceToggle(); MONative.toast(ZeVoz.enabled ? 'Voz do Zé ligada' : 'Voz do Zé desligada'); };
+  syncVoiceToggle();
+  $('chatVoiceBtn').onclick = () => VoiceMode.open();
+
+  const VoiceMode = (function(){
+    const dlg = $('voiceDialog'), orb = $('vdOrb'), st = $('vdStatus'), heard = $('vdHeard'), ans = $('vdAnswer');
+    let running = false, loopOn = true, busy = false;
+    const STATUS = { idle: 'Toque no microfone para falar', listening: 'Estou ouvindo…', thinking: 'Deixa eu ver…', speaking: 'Zé falando… (toque para interromper)' };
+    function setState(s){ dlg.dataset.state = s; orb.dataset.state = s; st.textContent = STATUS[s]; }
+    function showPhoto(){ const has = !!pendingImage; $('vdPhoto').classList.toggle('hidden', !has); if(has) $('vdPhotoImg').src = pendingImage.thumb; }
+    async function turn(){
+      if(busy || !running) return;
+      if(!window.ZeVoz || !ZeVoz.canListen()){ MONative.toast('Este aparelho não tem reconhecimento de voz. Use o modo escrito.', 3500); setState('idle'); return; }
+      busy = true; heard.textContent = ''; setState('listening');
+      let said = '';
+      try{ said = await ZeVoz.listen({ onPartial: t => { heard.textContent = t; } }); }
+      catch(e){ busy = false; setState('idle'); return; }
+      if(!running){ busy = false; return; }
+      if(!said && !pendingImage){ busy = false; setState('idle'); return; }
+      heard.textContent = said ? '“' + said + '”' : '';
+      setState('thinking');
+      $('chatInput').value = said || (window.MOi18n && MOi18n.lang === 'en' ? 'Take a look at this photo.' : 'Dá uma olhada nessa foto.');
+      const r = await send(); showPhoto();
+      if(!running){ busy = false; return; }
+      if(!r || r.error){ ans.classList.remove('hidden'); ans.textContent = r && r.error ? r.error : 'Não consegui responder agora.'; busy = false; setState('idle'); if(ZeVoz.enabled) ZeVoz.speak(ans.textContent); return; }
+      ans.classList.remove('hidden'); ans.innerHTML = md(r.reply); ans.scrollTop = 0;
+      setState('speaking');
+      await ZeVoz.speak(r.reply, { force: true });
+      busy = false;
+      if(running && loopOn && dlg.dataset.state === 'speaking') turn(); else if(running) setState('idle');
+    }
+    function open(){
+      if(!dlg.open) MODialog.open(dlg);
+      running = true; loopOn = true; ans.classList.add('hidden'); heard.textContent = ''; showPhoto(); setState('idle');
+      setTimeout(turn, 250);
+    }
+    function close(){ running = false; if(window.ZeVoz){ ZeVoz.stopListening(); ZeVoz.stop(); } busy = false; }
+    dlg.addEventListener('close', close);
+    $('vdClose').onclick = () => dlg.close();
+    $('vdKeyboard').onclick = () => { dlg.close(); setTimeout(() => $('chatInput').focus(), 150); };
+    $('vdMic').onclick = () => {
+      const s = dlg.dataset.state;
+      if(s === 'listening'){ ZeVoz.stopListening(); return; }
+      if(s === 'speaking'){ ZeVoz.stop(); busy = false; loopOn = true; turn(); return; }
+      if(s === 'idle'){ loopOn = true; turn(); }
+    };
+    $('vdStop').onclick = () => { loopOn = false; if(window.ZeVoz){ ZeVoz.stop(); ZeVoz.stopListening(); } busy = false; setState('idle'); };
+    $('vdPhotoBtn').onclick = async () => {
+      if(dlg.dataset.state === 'listening') ZeVoz.stopListening();
+      ZeVoz.stop(); busy = false;
+      const ok = await attach('camera', { quiet: true }); showPhoto();
+      if(ok){ st.textContent = 'Foto pronta! Agora fale sua pergunta.'; setTimeout(() => { loopOn = true; turn(); }, 600); }
+    };
+    $('vdPhotoX').onclick = () => { clearAttach(); showPhoto(); };
+    return { open, close };
+  })();
+
   window.addEventListener('mo:screen', e => {
     if(e.detail.id === 'chat'){
       if(!active) { const last = chats[0]; if(last && last.messages.length && Date.now() - last.updated < 6*3600e3) active = last; else newChat(); }
-      render();
-    }
+      render(); syncSendBtn();
+      if(window.ZeVoz) ZeVoz.playOpening();
+    }else if(window.ZeVoz){ ZeVoz.stop(); }
   });
   if(configured) setTimeout(syncRemote, 1500);
-  window.ZePrumo = { configured, get deviceId(){ return deviceId; }, newChat };
+  window.ZePrumo = { configured, get deviceId(){ return deviceId; }, newChat, VoiceMode };
 })();

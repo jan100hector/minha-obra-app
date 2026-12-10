@@ -1,4 +1,4 @@
-# Minha Obra 3.1 — com Zé Prumo
+# Minha Obra 3.3 — com Zé Prumo
 
 Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com três recursos novos:
 
@@ -9,6 +9,17 @@ Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com
 Projeto Android feito com **Capacitor 9**. O app em si fica na pasta `www/`.
 
 ---
+
+## Novidades da 3.3.0 (código 35): voz do Zé
+
+- **Abertura falada:** ao entrar no Zé Prumo IA, toca a abertura gravada no ElevenLabs. Em português é a voz do Yuri (`www/audio/ze-abertura-pt.mp3`). Em inglês é a voz do Killian (`www/audio/ze-abertura-en.mp3`). Os áudios ficam dentro do app, então não gastam créditos depois de prontos. A abertura não repete se a pessoa sair e voltar em menos de 45 segundos.
+- **Dois modos de conversa:** a tela inicial do Zé tem "Conversar por voz" e "Escrever". Com o campo vazio, o botão do canto vira o botão de voz; quando a pessoa digita, vira o botão de enviar.
+- **Modo voz:** abre em tela cheia. A pessoa fala, o Zé responde em voz alta e o microfone volta a ouvir sozinho. Tem botão de foto, botão de parar e o botão "Escrever" para voltar ao modo texto. A conversa por voz também fica salva por escrito no histórico.
+- **Custo zero nas respostas:** o microfone usa o reconhecimento de fala do Android, e as respostas são lidas pela voz do próprio celular. O ElevenLabs não é chamado durante o uso.
+- **Botão de som no topo do chat:** liga e desliga a voz. Cada resposta tem também o botão "Ouvir".
+- **Idioma:** com o app em inglês, a abertura, o microfone e a leitura das respostas passam para inglês.
+- Plugins novos: `@capacitor-community/speech-recognition` e `@capacitor-community/text-to-speech`. A permissão `RECORD_AUDIO` foi adicionada; o Android pede o microfone na primeira vez.
+- O microfone e a voz só funcionam de verdade no celular. No navegador do PC, depende do Chrome.
 
 ## 1. O que funciona sem configurar nada, e o que depende de algo externo
 

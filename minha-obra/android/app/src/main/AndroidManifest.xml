@@ -44,6 +44,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Câmera: fotos para o assistente, simulador de pintura e trena digital (câmera ao vivo) -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Microfone: conversar com o Zé Prumo por voz (reconhecimento de fala do Android) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Galeria: o app usa o seletor de fotos do sistema (Android 13+), que não precisa de permissão.
          Remove as permissões amplas de fotos/vídeos exigidas pela política do Google Play. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
