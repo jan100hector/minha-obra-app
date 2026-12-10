@@ -1,4 +1,4 @@
-# Minha Obra 3.3 — com Zé Prumo
+# Minha Obra 3.4 — com Zé Prumo
 
 Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com três recursos novos:
 
@@ -9,6 +9,12 @@ Calculadora de materiais (muro, pintura, reboco, contrapiso, telhado e piso) com
 Projeto Android feito com **Capacitor 9**. O app em si fica na pasta `www/`.
 
 ---
+
+## Novidades da 3.4.0 (código 36)
+
+- **Microfone de ditado** ao lado do campo de texto: a pessoa aperta, fala e o texto aparece no campo para revisar e enviar. Apertar de novo para de ouvir. Não abre a conversa por voz.
+- O botão de ondas no canto continua abrindo a conversa voz a voz.
+- Em celular estreito, os botões de foto se escondem enquanto há texto, para o campo ficar maior.
 
 ## Novidades da 3.3.0 (código 35): voz do Zé
 

@@ -53,7 +53,7 @@
         u.lang = locale(); u.rate = 1.05; u.pitch = 0.92;
         webVoice = webVoice || pickWebVoice(); if(webVoice) u.voice = webVoice;
         u.onend = u.onerror = () => res();
-        speechSynthesis.speak(u);
+        try{ speechSynthesis.speak(u); }catch(e){ res(); return; }
         setTimeout(res, Math.max(4000, t.length * 120)); // segurança caso o navegador não avise o fim
       });
     }

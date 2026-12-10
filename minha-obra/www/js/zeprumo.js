@@ -125,7 +125,7 @@
   }
 
   function autoGrow(){ const t = $('chatInput'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; syncSendBtn(); }
-  function syncSendBtn(){ const has = !!($('chatInput').value.trim() || pendingImage); $('chatSend').classList.toggle('hidden', !has); $('chatVoiceBtn').classList.toggle('hidden', has); }
+  function syncSendBtn(){ const has = !!($('chatInput').value.trim() || pendingImage); $('chatSend').classList.toggle('hidden', !has); $('chatForm').classList.toggle('has-text', !!$('chatInput').value.trim()); $('chatVoiceBtn').classList.toggle('hidden', has); }
   $('chatInput').addEventListener('input', autoGrow);
   $('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches){ e.preventDefault(); send(); } });
   $('chatForm').addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -231,6 +231,25 @@
   syncVoiceToggle();
   $('chatVoiceBtn').onclick = () => VoiceMode.open();
 
+  /* Microfone de ditado: a pessoa fala e o texto aparece no campo para revisar e enviar */
+  const dict = $('chatDictate');
+  let dictating = false;
+  function setDict(on){ dictating = on; dict.setAttribute('aria-pressed', String(on)); dict.setAttribute('aria-label', on ? 'Parar de ouvir' : 'Falar para digitar'); $('chatInput').classList.toggle('dictating', on); }
+  dict.onclick = async () => {
+    if(!window.ZeVoz) return;
+    if(dictating){ ZeVoz.stopListening(); return; }
+    if(!ZeVoz.canListen()){ MONative.toast('Este aparelho não tem reconhecimento de voz. Use o modo escrito.', 3500); return; }
+    const box = $('chatInput');
+    const base = box.value.trim();
+    const join = t => (base ? base + ' ' : '') + t;
+    setDict(true);
+    try{
+      const said = await ZeVoz.listen({ onPartial: t => { box.value = join(t); autoGrow(); } });
+      box.value = said ? join(said) : base;
+    }catch(e){ box.value = base; }
+    finally{ setDict(false); autoGrow(); }
+  };
+
   const VoiceMode = (function(){
     const dlg = $('voiceDialog'), orb = $('vdOrb'), st = $('vdStatus'), heard = $('vdHeard'), ans = $('vdAnswer');
     let running = false, loopOn = true, busy = false;
@@ -289,7 +308,7 @@
       if(!active) { const last = chats[0]; if(last && last.messages.length && Date.now() - last.updated < 6*3600e3) active = last; else newChat(); }
       render(); syncSendBtn();
       if(window.ZeVoz) ZeVoz.playOpening();
-    }else if(window.ZeVoz){ ZeVoz.stop(); }
+    }else if(window.ZeVoz){ ZeVoz.stop(); if(dictating) ZeVoz.stopListening(); }
   });
   if(configured) setTimeout(syncRemote, 1500);
   window.ZePrumo = { configured, get deviceId(){ return deviceId; }, newChat, VoiceMode };
