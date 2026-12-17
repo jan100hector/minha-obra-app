@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,3 +43,17 @@ jobs:
         with:
           name: MinhaObra-APK
           path: minha-obra/android/app/build/outputs/apk/debug/*.apk
+
+      # Link fixo do APK (só da branch main): cada versão vira um Release com o arquivo MinhaObra.apk
+      # https://github.com/jan100hector/minha-obra-app/releases/latest/download/MinhaObra.apk
+      - name: Publicar APK no link fixo
+        if: github.ref == 'refs/heads/main'
+        working-directory: minha-obra/android
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep -m1 versionName app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          cp app/build/outputs/apk/debug/*.apk MinhaObra.apk
+          TAG="v${VER}-build${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" MinhaObra.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Minha Obra ${VER} (APK)" --notes "APK de teste gerado automaticamente a partir de ${GITHUB_SHA::7}." --latest
